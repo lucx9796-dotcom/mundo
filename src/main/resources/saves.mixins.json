@@ -12,6 +12,7 @@
     "PlayerDataStorageMixin",
     "PlayerListAccessor",
     "PlayerListMixin",
+    "PlayerMixin",
     "SelectorBoundaryMixin",
     "ServerLevelMixin",
     "ServerPlayerMixin"

@@ -3,9 +3,6 @@ package br.com.irmandade.saves.mixin;
 import br.com.irmandade.saves.SavesMod;
 import br.com.irmandade.saves.Worlds;
 import br.com.irmandade.saves.core.Groups;
-import br.com.irmandade.saves.core.Scopes;
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
-import net.minecraft.world.entity.Entity;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -29,11 +26,6 @@ public abstract class ServerPlayerMixin {
     private void saves$sameGroup(TeleportTransition t, CallbackInfoReturnable<ServerPlayer> cir) {
         ServerPlayer self = (ServerPlayer) (Object) this;
         if (!SavesMod.groupOf(self.level()).equals(SavesMod.groupOf(t.newLevel()))) cir.setReturnValue(null);
-    }
-
-    @WrapMethod(method = "attack")
-    private void saves$attack(Entity target, Operation<Void> original) {
-        Scopes.run(SavesMod.groupOf(((ServerPlayer) (Object) this).level()), () -> original.call(target));
     }
 
     /** Morte e saída do End sem cama válida voltam ao spawn do próprio grupo. */
