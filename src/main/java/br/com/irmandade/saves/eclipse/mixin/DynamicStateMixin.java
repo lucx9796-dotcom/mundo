@@ -1,8 +1,7 @@
 package br.com.irmandade.saves.eclipse.mixin;
 
-import br.com.irmandade.imdd.dynamic.DynamicState;
-import br.com.irmandade.imdd.tab.TabText;
 import br.com.irmandade.saves.eclipse.Contexto;
+import br.com.irmandade.saves.eclipse.Eclipse;
 import br.com.irmandade.saves.api.PerGroup;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -13,6 +12,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.PlayerList;
 import net.minecraft.world.level.storage.LevelResource;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -22,7 +22,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import java.nio.file.Path;
 import java.util.List;
 
-@Mixin(value = DynamicState.class, remap = false)
+@Pseudo
+@Mixin(targets = "br.com.irmandade.imdd.dynamic.DynamicState", remap = false)
 public abstract class DynamicStateMixin {
     @Shadow private static MinecraftServer server;
     @Shadow private static void load(MinecraftServer s) { throw new AssertionError(); }
@@ -49,8 +50,8 @@ public abstract class DynamicStateMixin {
         PerGroup.runFor(p, () -> {
             if (server == null) load(p.level().getServer());
             // expulsar num mundo novo prenderia o jogador lá
-            if (!PerGroup.current().equals("main") && !DynamicState.isSet() && !DynamicState.isAdmin(p))
-                p.sendSystemMessage(TabText.parse("&dECS &7» &fEste mundo ainda não tem dinâmica. Aguarde um ADM."));
+            if (!PerGroup.current().equals("main") && !(boolean) Eclipse.dynamic("isSet") && !(boolean) Eclipse.dynamic("isAdmin", p))
+                p.sendSystemMessage(Component.literal("ECS » Este mundo ainda não tem dinâmica. Aguarde um ADM."));
             else original.call(p);
         });
     }
