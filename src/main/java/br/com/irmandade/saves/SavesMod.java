@@ -40,6 +40,7 @@ public class SavesMod implements ModInitializer {
     @Override
     public void onInitialize() {
         SavesConfig.load();
+        if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("imdd")) br.com.irmandade.saves.eclipse.Ponte.init();
         // antes de qualquer outro mod: grupos prontos quando o Eclipse carregar o estado
         ServerLifecycleEvents.SERVER_STARTED.addPhaseOrdering(EARLY, Event.DEFAULT_PHASE);
         ServerLifecycleEvents.SERVER_STARTED.register(EARLY, SavesMod::start);

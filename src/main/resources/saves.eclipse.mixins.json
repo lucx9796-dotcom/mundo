@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "package": "br.com.irmandade.saves.eclipse.mixin",
+  "plugin": "br.com.irmandade.saves.eclipse.MixinSoEclipse",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": ["DynamicStateMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

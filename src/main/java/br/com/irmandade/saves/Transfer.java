@@ -30,7 +30,9 @@ public final class Transfer {
             ServerPlayer p = server.getPlayerList().getPlayer(id);
             if (p == null || !p.isAlive() || SavesMod.groupOf(p.level()).equals(group) || !SavesMod.store().exists(group) || !Worlds.isOpen(group)) return;
             try {
+                var oldConnection = p.connection;
                 ServerPlayNetworking.reconfigure(p);   // salva e remove o jogador aqui, ainda no grupo de origem
+                ((Leaving) oldConnection).saves$markLeft();
                 PlayerListAccessor list = (PlayerListAccessor) server.getPlayerList();
                 list.saves$stats().remove(id);
                 list.saves$advancements().remove(id);

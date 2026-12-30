@@ -7,6 +7,6 @@
   "license": "All-Rights-Reserved",
   "environment": "*",
   "entrypoints": { "main": ["br.com.irmandade.saves.SavesMod"] },
-  "mixins": ["saves.mixins.json"],
+  "mixins": ["saves.mixins.json", "saves.eclipse.mixins.json"],
   "depends": { "fabricloader": ">=0.20.1", "minecraft": ">=26.4- <26.5", "java": ">=25", "fabric-api": "*", "fantasy": "*" }
 }
