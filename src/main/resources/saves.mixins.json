@@ -1,0 +1,22 @@
+{
+  "required": true,
+  "package": "br.com.irmandade.saves.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "BaseFireBlockMixin",
+    "CommandsMixin",
+    "EndPortalBlockMixin",
+    "EntityMixin",
+    "NetherPortalBlockMixin",
+    "PacketContextMixin",
+    "PlayerDataStorageMixin",
+    "PlayerListAccessor",
+    "PlayerListMixin",
+    "SelectorBoundaryMixin",
+    "ServerLevelMixin",
+    "ServerPlayerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

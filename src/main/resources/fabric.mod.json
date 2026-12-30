@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "saves",
+  "version": "${version}",
+  "name": "Saves (grupos de mundos)",
+  "description": "Vários saves completos no mesmo servidor.",
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": { "main": ["br.com.irmandade.saves.SavesMod"] },
+  "mixins": ["saves.mixins.json"],
+  "depends": { "fabricloader": ">=0.20.1", "minecraft": ">=26.4- <26.5", "java": ">=25", "fabric-api": "*", "fantasy": "*" }
+}
