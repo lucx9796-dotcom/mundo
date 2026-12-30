@@ -5,7 +5,7 @@ Vários saves no mesmo servidor dedicado. Mod único, sem o Eclipse; a Fantasy v
 > **Ainda não compilado contra o Minecraft nem testado em jogo.** Use em uma cópia do mundo, com backup.
 
 ## Compilar e instalar
-`.\gradlew.bat build` (Windows) ou `./gradlew build`. O jar é `build/libs/saves-0.1.0.jar` (não o `-sources`).
+`.\gradlew.bat build` (Windows) ou `./gradlew build`. O jar é `build/libs/saves-0.1.2.jar` (não o `-sources`).
 Coloque em `mods/` junto com a Fabric API. Depois de compilar, `python tools/verify_mixins.py` confere os mixins.
 
 **Não instale junto com o jar do Eclipse.** O Eclipse adaptado já traz este mod dentro, e o Eclipse

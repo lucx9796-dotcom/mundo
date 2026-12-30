@@ -5,13 +5,15 @@ import br.com.irmandade.saves.core.Groups;
 import br.com.irmandade.saves.core.Importer;
 import br.com.irmandade.saves.core.Store;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.LongArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.LongArgument;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.ServerOnlyCustomSuggestion;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
@@ -25,7 +27,6 @@ import java.nio.file.Path;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
-import java.util.function.Predicate;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Stream;
 
@@ -34,41 +35,45 @@ final class WorldCommand {
     private WorldCommand() {}
 
     static void register(CommandDispatcher<CommandSourceStack> d) {
-        Predicate<CommandSourceStack> admin = s -> Commands.hasPermission(CommandPermissionLevels.LEVEL_ADMINS).test(s);
-        Predicate<CommandSourceStack> gm = s -> Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS).test(s);
-        d.register(Commands.literal("world").requires(gm)
+        d.register(Commands.literal("world").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("list").executes(WorldCommand::list))
                 .then(Commands.literal("tp").then(group()
                         .executes(c -> tp(c, List.of(c.getSource().getPlayerOrException())))
                         .then(Commands.argument("jogadores", EntityArgument.players())
                                 .executes(c -> tp(c, EntityArgument.getPlayers(c, "jogadores"))))))
-                .then(Commands.literal("create").requires(admin).then(Commands.argument("id", StringArgumentType.word())
+                .then(Commands.literal("create").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_ADMINS)).then(Commands.argument("id", StringArgument.word())
                         .executes(c -> create(c, ThreadLocalRandom.current().nextLong(), "minecraft:normal"))
-                        .then(Commands.argument("seed", LongArgumentType.longArg())
-                                .executes(c -> create(c, LongArgumentType.getLong(c, "seed"), "minecraft:normal"))
-                                .then(Commands.argument("preset", StringArgumentType.greedyString())
-                                        .executes(c -> create(c, LongArgumentType.getLong(c, "seed"), StringArgumentType.getString(c, "preset")))))))
-                .then(Commands.literal("import").requires(admin).then(Commands.argument("id", StringArgumentType.word())
-                        .then(Commands.argument("pasta", StringArgumentType.greedyString()).executes(WorldCommand::importWorld))))
+                        .then(Commands.argument("seed", LongArgument.longArg())
+                                .executes(c -> create(c, LongArgument.getLong(c, "seed"), "minecraft:normal"))
+                                .then(Commands.argument("preset", StringArgument.greedyString())
+                                        .executes(c -> create(c, LongArgument.getLong(c, "seed"), StringArgument.getString(c, "preset")))))))
+                .then(Commands.literal("import").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_ADMINS)).then(Commands.argument("id", StringArgument.word())
+                        .then(Commands.argument("pasta", StringArgument.greedyString()).executes(WorldCommand::importWorld))))
                 .then(Commands.literal("info").executes(c -> info(c, SavesMod.groupOf(c.getSource().getLevel())))
-                        .then(group().executes(c -> info(c, StringArgumentType.getString(c, "grupo")))))
-                .then(Commands.literal("load").requires(admin).then(group().executes(c -> lifecycle(c, "load"))))
-                .then(Commands.literal("unload").requires(admin).then(group().executes(c -> lifecycle(c, "unload"))))
-                .then(Commands.literal("save").requires(admin).executes(c -> save(c, SavesMod.groupOf(c.getSource().getLevel())))
-                        .then(group().executes(c -> save(c, StringArgumentType.getString(c, "grupo")))))
-                .then(Commands.literal("delete").requires(admin).then(group()
-                        .executes(c -> fail(c.getSource(), "Para confirmar: /world delete " + StringArgumentType.getString(c, "grupo") + " confirmar"))
+                        .then(group().executes(c -> info(c, StringArgument.getString(c, "grupo")))))
+                .then(Commands.literal("load").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_ADMINS)).then(group().executes(c -> lifecycle(c, "load"))))
+                .then(Commands.literal("unload").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_ADMINS)).then(group().executes(c -> lifecycle(c, "unload"))))
+                .then(Commands.literal("save").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_ADMINS)).executes(c -> save(c, SavesMod.groupOf(c.getSource().getLevel())))
+                        .then(group().executes(c -> save(c, StringArgument.getString(c, "grupo")))))
+                .then(Commands.literal("delete").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_ADMINS)).then(group()
+                        .executes(c -> fail(c.getSource(), "Para confirmar: /world delete " + StringArgument.getString(c, "grupo") + " confirmar"))
                         .then(Commands.literal("confirmar").executes(c -> lifecycle(c, "delete")))))
-                .then(Commands.literal("setspawn").requires(admin).executes(WorldCommand::setSpawn)));
+                .then(Commands.literal("setspawn").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_ADMINS)).executes(WorldCommand::setSpawn)));
     }
 
-    private static com.mojang.brigadier.builder.RequiredArgumentBuilder<CommandSourceStack, String> group() {
-        return Commands.argument("grupo", StringArgumentType.word()).suggests((c, b) -> {
+    // Na 26.4 um lambda direto em suggests() derruba o servidor; precisa passar por CustomSuggestion.
+    private static SuggestionProvider<CommandSourceStack> groupSuggestions() {
+        ServerOnlyCustomSuggestion custom = (server, ctx, b) -> {
             Stream.concat(Stream.of(Groups.MAIN), SavesMod.store().groups().stream().map(Store.Group::id))
                     .filter(id -> id.startsWith(b.getRemaining().toLowerCase(Locale.ROOT)))
                     .forEach(b::suggest);
             return b.buildFuture();
-        });
+        };
+        return custom.toBrigadier();
+    }
+
+    private static com.mojang.brigadier.builder.RequiredArgumentBuilder<CommandSourceStack, String> group() {
+        return Commands.argument("grupo", StringArgument.word()).suggests(groupSuggestions());
     }
 
     private static int list(CommandContext<CommandSourceStack> c) {
@@ -80,7 +85,7 @@ final class WorldCommand {
 
     private static int tp(CommandContext<CommandSourceStack> c, Collection<ServerPlayer> players) {
         CommandSourceStack src = c.getSource();
-        String group = StringArgumentType.getString(c, "grupo");
+        String group = StringArgument.getString(c, "grupo");
         if (!SavesMod.store().exists(group)) return fail(src, "Grupo inexistente: " + group);
         if (!Worlds.isOpen(group) || Lifecycle.busy(group)) return fail(src, "O grupo não está carregado: " + group);
         if (!src.getServer().isDedicatedServer()) return fail(src, "A troca de grupo só é suportada em servidor dedicado.");
@@ -92,7 +97,7 @@ final class WorldCommand {
     private static int create(CommandContext<CommandSourceStack> c, long seed, String preset) {
         CommandSourceStack src = c.getSource();
         MinecraftServer server = src.getServer();
-        String id = StringArgumentType.getString(c, "id");
+        String id = StringArgument.getString(c, "id");
         if (!Groups.isValidNewId(id) || SavesMod.store().exists(id)) return fail(src, "Id inválido ou já usado (a-z, 0-9, _).");
         if (occupied(server, id)) return fail(src, "Já existem pastas com esse id; confira-as antes.");
         try {
@@ -125,7 +130,7 @@ final class WorldCommand {
 
     private static int lifecycle(CommandContext<CommandSourceStack> c, String action) {
         CommandSourceStack src = c.getSource();
-        String id = StringArgumentType.getString(c, "grupo");
+        String id = StringArgument.getString(c, "grupo");
         if (id.equals(Groups.MAIN)) return fail(src, "O grupo principal não pode ser carregado, descarregado nem apagado.");
         if (!SavesMod.store().exists(id)) return fail(src, "Grupo inexistente: " + id);
         if (!src.getServer().isDedicatedServer()) return fail(src, "Só é suportado em servidor dedicado.");
@@ -175,10 +180,10 @@ final class WorldCommand {
     private static int importWorld(CommandContext<CommandSourceStack> c) {
         CommandSourceStack src = c.getSource();
         MinecraftServer server = src.getServer();
-        String id = StringArgumentType.getString(c, "id");
+        String id = StringArgument.getString(c, "id");
         if (!Groups.isValidNewId(id) || SavesMod.store().exists(id)) return fail(src, "Id inválido ou já usado (a-z, 0-9, _).");
         try {
-            Path source = Path.of(StringArgumentType.getString(c, "pasta"));
+            Path source = Path.of(StringArgument.getString(c, "pasta"));
             Path world = server.getWorldPath(LevelResource.ROOT);
             // a seed é lida antes de copiar qualquer coisa
             var data = NbtIo.readCompressed(source.resolve("data/minecraft/world_gen_settings.dat"), NbtAccounter.unlimitedHeap()).getCompoundOrEmpty("data");
