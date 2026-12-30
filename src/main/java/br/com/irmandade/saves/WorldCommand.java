@@ -11,7 +11,6 @@ import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.NbtAccounter;
@@ -25,6 +24,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
+import java.util.function.Predicate;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Stream;
 
@@ -33,8 +34,8 @@ final class WorldCommand {
     private WorldCommand() {}
 
     static void register(CommandDispatcher<CommandSourceStack> d) {
-        var admin = Commands.hasPermission(CommandPermissionLevels.LEVEL_ADMINS);
-        var gm = Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS);
+        Predicate<CommandSourceStack> admin = s -> Commands.hasPermission(CommandPermissionLevels.LEVEL_ADMINS).test(s);
+        Predicate<CommandSourceStack> gm = s -> Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS).test(s);
         d.register(Commands.literal("world").requires(gm)
                 .then(Commands.literal("list").executes(WorldCommand::list))
                 .then(Commands.literal("tp").then(group()
@@ -62,8 +63,12 @@ final class WorldCommand {
     }
 
     private static com.mojang.brigadier.builder.RequiredArgumentBuilder<CommandSourceStack, String> group() {
-        return Commands.argument("grupo", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(
-                Stream.concat(Stream.of(Groups.MAIN), SavesMod.store().groups().stream().map(Store.Group::id)), b));
+        return Commands.argument("grupo", StringArgumentType.word()).suggests((c, b) -> {
+            Stream.concat(Stream.of(Groups.MAIN), SavesMod.store().groups().stream().map(Store.Group::id))
+                    .filter(id -> id.startsWith(b.getRemaining().toLowerCase(Locale.ROOT)))
+                    .forEach(b::suggest);
+            return b.buildFuture();
+        });
     }
 
     private static int list(CommandContext<CommandSourceStack> c) {
